@@ -1,0 +1,7 @@
+button,input{font:inherit;color:var(--t);background:var(--s);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px;text-align:left;border-bottom:1px solid var(--b)}
+.n,pre{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#10B981;border-radius:4px}
+nav a{color:var(--t);margin-right:14px}
+#report{white-space:pre-wrap}

@@ -1,0 +1,12 @@
+svg.topo{width:100%;max-height:230px}
+.topo rect{fill:var(--s);stroke:var(--m);stroke-width:1.5}
+.topo text{fill:var(--t);text-anchor:middle}
+.topo path{stroke:var(--m);fill:none}
+.running rect{stroke:#06B6D4;stroke-width:3}
+.done rect{stroke:#10B981}
+.error rect{stroke:#F59E0B}
+path.running{stroke:#8B5CF6;stroke-width:3;stroke-dasharray:8;animation:f .6s linear infinite}
+@keyframes f{to{stroke-dashoffset:-16}
+}
+@media(prefers-reduced-motion:reduce){path.running{animation:none}
+}

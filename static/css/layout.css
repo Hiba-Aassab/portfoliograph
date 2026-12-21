@@ -1,0 +1,7 @@
+header{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 24px;background:var(--s);border-bottom:1px solid var(--b)}
+header b{margin-right:auto;display:flex;gap:8px;align-items:center;letter-spacing:.04em}
+main{max-width:1100px;margin:auto;padding:24px;display:grid;gap:20px}
+section{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:20px;overflow-x:auto}
+@media print{header,section:not(#rs),nav,button{display:none}
+body{background:#fff;color:#000}
+}

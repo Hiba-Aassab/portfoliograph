@@ -1,0 +1,57 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aurelia Graph</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 26Q18 24 28 6' fill='none' stroke='%238B5CF6' stroke-width='4'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0F17;--s:#111827;--b:#ffffff14;--t:#F3F6FA;--m:#9AA7BD}
+.light{--bg:#F7F8FC;--s:#fff;--b:#E5E9F2;--t:#0F172A;--m:#475569}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.6 Inter,sans-serif}
+header{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 24px;background:var(--s);border-bottom:1px solid var(--b)}
+header b{margin-right:auto;display:flex;gap:8px;align-items:center;letter-spacing:.04em}
+button,input{font:inherit;color:var(--t);background:var(--s);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
+main{max-width:1100px;margin:auto;padding:24px;display:grid;gap:20px}
+section{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:20px;overflow-x:auto}
+svg.topo{width:100%;max-height:230px}.topo rect{fill:var(--s);stroke:var(--m);stroke-width:1.5}.topo text{fill:var(--t);text-anchor:middle}
+.topo path{stroke:var(--m);fill:none}.running rect{stroke:#06B6D4;stroke-width:3}.done rect{stroke:#10B981}.error rect{stroke:#F59E0B}
+path.running{stroke:#8B5CF6;stroke-width:3;stroke-dasharray:8;animation:f .6s linear infinite}@keyframes f{to{stroke-dashoffset:-16}}
+@media(prefers-reduced-motion:reduce){path.running{animation:none}}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:left;border-bottom:1px solid var(--b)}
+.n,pre{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#10B981;border-radius:4px}nav a{color:var(--t);margin-right:14px}#report{white-space:pre-wrap}
+@media print{header,section:not(#rs),nav,button{display:none}body{background:#fff;color:#000}}
+</style></head><body>
+<header><b><svg width="28" height="28" viewBox="0 0 32 32"><defs><linearGradient id="g"><stop stop-color="#8B5CF6"/><stop offset="1" stop-color="#10B981"/></linearGradient></defs><path d="M5 25L14 17L27 7" stroke="url(#g)" stroke-width="3" fill="none"/><g fill="url(#g)"><circle cx="5" cy="25" r="4"/><circle cx="14" cy="17" r="4"/><circle cx="27" cy="7" r="4"/></g></svg>Aurelia Graph</b>
+<small>LangGraph v1</small><input type="file" id="file" accept=".json" aria-label="Importer un JSON"><input id="query" value="Analyse complète du portefeuille" aria-label="Requête"><button id="run">Lancer l’analyse</button><button id="theme">Thème clair / sombre</button></header>
+<main><section><svg class="topo" viewBox="0 0 600 220" id="topo"></svg><div id="status" role="status"></div></section>
+<section id="kpi"></section>
+<section><input id="filter" placeholder="Filtrer par symbole ou secteur"><table id="table"></table><div id="chart"></div><details><summary>Aperçu JSON</summary><pre id="json"></pre></details></section>
+<section id="rs"><nav id="nav"></nav><button id="copy">Copier</button> <button id="md">Exporter .md</button> <button onclick="print()">Exporter en PDF</button><div id="report">Lancez une analyse pour générer le rapport.</div></section>
+<section><details><summary>Journal des agents</summary><pre id="log"></pre></details></section></main>
+<script>
+const $=i=>document.getElementById(i),esc=v=>String(v).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const A=['read_portfolio_agent','search_agent','doc_writer_agent'],L=['Read Portfolio','Search Agent','Doc Writer'];
+let pf=[],md='',st={};
+function topo(){$('topo').innerHTML=A.map((a,i)=>`<path class="${st[a]||'idle'}" d="M300 70L${100+i*200} 150"/>`).join('')+
+[['team_supervisor','Supervisor',300,20],...A.map((a,i)=>[a,L[i],100+i*200,150])].map(([k,n,x,y])=>`<g class="${st[k]||'idle'}"><rect x="${x-80}" y="${y}" width="160" height="55" rx="10"/><text x="${x}" y="${y+23}">${n}</text><text x="${x}" y="${y+43}">${st[k]||'idle'}</text></g>`).join('')}
+function view(){const f=$('filter').value.toLowerCase(),K=['symbol','sector','quantity','purchase_price','total_invested','purchase_date'],S={};
+let T=0;pf.forEach(p=>{T+=+p.total_invested||0;S[p.sector]=(S[p.sector]||0)+(+p.total_invested||0)});
+const s=Object.entries(S).sort((a,b)=>b[1]-a[1]);
+$('kpi').innerHTML=`Capital investi <b class="n">${T.toLocaleString('fr-FR')}</b><br>Positions <b class="n">${pf.length}</b><br>Secteur dominant <b>${esc(s[0]?.[0]??'')}</b><br>Date d’exécution <b class="n">${new Date().toLocaleDateString('fr-FR')}</b>`;
+$('table').innerHTML='<tr>'+K.map(k=>`<th>${k}</th>`).join('')+'</tr>'+pf.filter(p=>(p.symbol+' '+p.sector).toLowerCase().includes(f)).map(p=>'<tr>'+K.map(k=>`<td class="n">${esc(p[k])}</td>`).join('')+'</tr>').join('');
+$('chart').innerHTML=s.map(([n,v])=>`<p>${esc(n)} <span class="n">${(v/T*100).toFixed(1)} %</span><div class="bar" style="width:${v/T*100}%"></div>`).join('');
+$('json').textContent=JSON.stringify(pf,null,2)}
+function handle({node,update:u}){$('log').textContent+=`${new Date().toLocaleTimeString()} ${node} ${u.next?'→ '+u.next:u.error||'terminé'}\n`;
+if(node=='team_supervisor'){st[node]=u.next=='end'?'done':'running';if(u.next&&u.next!='end')st[u.next]='running'}else st[node]=u.error?'error':'done';
+if(u.error)$('status').textContent=u.error;
+if(u.research&&!u.report)$('report').textContent=u.research.map(r=>r.title+'\n'+r.content).join('\n\n');
+if(u.report){md=u.report;let i=0;$('nav').innerHTML='';$('report').innerHTML=esc(md).replace(/^## (.*)$/gm,(_,t)=>{$('nav').innerHTML+=`<a href="#h${i}">${t}</a>`;return`<h3 id="h${i++}">${t}</h3>`})}topo()}
+$('run').onclick=async()=>{st={team_supervisor:'running'};md='';$('status').textContent='';$('log').textContent='';$('nav').innerHTML='';$('report').textContent='Analyse en cours…';topo();$('run').disabled=true;
+try{const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portfolio:pf,query:$('query').value})});
+if(!r.ok)throw Error('Erreur serveur '+r.status);const rd=r.body.getReader(),d=new TextDecoder();let buf='';
+for(;;){const{done,value}=await rd.read();if(done)break;buf+=d.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();lines.forEach(l=>handle(JSON.parse(l)))}}
+catch(e){$('status').textContent=e.message;st.team_supervisor='error';topo()}$('run').disabled=false};
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d)||d.some(p=>!p))throw 0;pf=d;view()}catch{$('status').textContent='Fichier illisible : une liste JSON de positions est attendue.'}};
+$('filter').oninput=view;$('theme').onclick=()=>document.body.classList.toggle('light');
+$('copy').onclick=()=>navigator.clipboard.writeText(md);
+$('md').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md]));a.download='rapport.md';a.click()};
+topo();fetch('/api/sample').then(r=>r.json()).then(d=>{pf=d;view()});
+</script></body></html>
